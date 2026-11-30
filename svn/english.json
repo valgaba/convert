@@ -211,5 +211,6 @@
   "Idioma guardado": "Language saved",
   "Idioma guardado. Cierra y vuelve a abrir Convert para aplicarlo.": "Language saved. Close and reopen Convert to apply it.",
   "descarga": "download",
+  "No se pudo identificar el archivo de la canción terminada: %1. Se ha detenido la descarga; los temas ya guardados se conservan.": "Could not identify the completed song's file: %1. The download has been stopped; songs already saved are preserved.",
   "\nNo se pudo borrar el archivo incompleto: ": "\nCould not remove the incomplete file: "
 }

@@ -10,6 +10,7 @@
 #include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStringDecoder>
 #include <QTemporaryFile>
 #include <QTimer>
 #include <QSet>
@@ -92,6 +93,8 @@ void Runner::next()
     m_encodedDownload.clear();
     m_spotifyMetadata.clear();
     m_spotifyErrors.clear();
+    m_spotifyLogRecord.clear();
+    m_spotifyRecordError.clear();
     m_spotifyCopyQueue.clear();
     m_spotifyQueued.clear();
     m_publishedDownloads.clear();
@@ -189,7 +192,9 @@ void Runner::next()
                 "--bitrate", QString::number(normalizedAudio(j.format, j.audio).bitrate) + "k",
                 "--ffmpeg-args=" + audioArguments(j.format, j.audio).join(' '),
                 "--overwrite", "skip", "--threads", "1", "--restrict", "none",
-                "--simple-tui", "--print-errors", "--save-errors",
+                "--simple-tui", "--log-level", "INFO", "--log-format",
+                "CONVERT_SPOTIFY_BEGIN%(message)sCONVERT_SPOTIFY_END",
+                "--print-errors", "--save-errors",
                 m_spotifyErrors, "--save-file", m_spotifyMetadata, "--no-cache"};
         if (hasDeno)
             args << "--yt-dlp-args=--js-runtimes \"deno:" + QDir::fromNativeSeparators(deno) + "\"";
@@ -335,6 +340,7 @@ void Runner::execute(const QString &program, const QStringList &arguments, bool 
     dirs << env.value("PATH");
     env.insert("PATH", dirs.join(QDir::listSeparator()));
     env.insert("PYTHONIOENCODING", "utf-8");
+    env.insert("PYTHONUTF8", "1");
     env.insert("PYTHONUNBUFFERED", "1");
     env.insert("NO_COLOR", "1");
     if (m_model->jobs[m_row].kind == Source::Spotify) {
@@ -389,6 +395,7 @@ void Runner::execute(const QString &program, const QStringList &arguments, bool 
         process->deleteLater();
         if (m_cancelled) { complete(false, i18n::text("Cancelado por el usuario.")); return; }
         if (!m_publicationError.isEmpty()) { complete(false, m_publicationError); return; }
+        if (!m_spotifyRecordError.isEmpty()) { complete(false, m_spotifyRecordError); return; }
         if (m_probe) {
             m_duration = QJsonDocument::fromJson(m_probeData).object().value("format")
                              .toObject().value("duration").toString().toDouble();
@@ -497,13 +504,46 @@ void Runner::consume(bool final)
     while (m_buffer.contains('\n') || (final && !m_buffer.isEmpty())) {
         int end = m_buffer.indexOf('\n');
         if (end < 0) end = m_buffer.size();
-        const QString line = QString::fromUtf8(m_buffer.left(end)).trimmed();
+        const QByteArray rawLine = m_buffer.left(end);
+        // Some packaged Windows tools still write using the system code page,
+        // even when PYTHONIOENCODING requests UTF-8. Decode the original bytes
+        // before matching filenames; a replacement character loses the Ñ/é/etc.
+        // A whole line is buffered above, including split QProcess reads. Use a
+        // stateless decoder so an incomplete sequence at line end is an error.
+        QStringDecoder utf8(QStringDecoder::Utf8, QStringConverter::Flag::Stateless);
+        QString line = utf8(rawLine);
+#ifdef Q_OS_WIN
+        if (utf8.hasError()) line = QString::fromLocal8Bit(rawLine);
+#endif
+        line = line.trimmed();
         m_buffer.remove(0, end + 1);
         if (line.isEmpty()) continue;
         if (line.contains("Could not create temporary directory", Qt::CaseInsensitive))
             m_temporaryFailure = true;
         auto &j = m_model->jobs[m_row];
-        if (j.kind == Source::Spotify) queueSpotifySong(line);
+        if (j.kind == Source::Spotify) {
+            // Rich wraps records for display. Reassemble the framed message
+            // before interpreting it, and keep the framing out of the UI log.
+            line.remove(QRegularExpression("\x1b\\[[0-9;]*m"));
+            const QString begin = "CONVERT_SPOTIFY_BEGIN";
+            const QString endMarker = "CONVERT_SPOTIFY_END";
+            const int start = line.indexOf(begin);
+            if (start >= 0) m_spotifyLogRecord = line.mid(start + begin.size());
+            else if (!m_spotifyLogRecord.isEmpty()) m_spotifyLogRecord += line;
+            if (start >= 0 || !m_spotifyLogRecord.isEmpty()) {
+                const int finish = m_spotifyLogRecord.indexOf(endMarker);
+                if (finish < 0) {
+                    if (m_spotifyLogRecord.size() > 65536) {
+                        emit log(m_spotifyLogRecord);
+                        m_spotifyLogRecord.clear();
+                    }
+                    continue;
+                }
+                line = m_spotifyLogRecord.left(finish).trimmed();
+                m_spotifyLogRecord.clear();
+            }
+            queueSpotifySong(line);
+        }
         if (line.startsWith("CONVERT_FILE:")) {
             const auto values = QJsonDocument::fromJson(("[" + line.mid(13) + "]").toUtf8()).array();
             if (!values.isEmpty() && values.first().isString()) {
@@ -533,24 +573,51 @@ void Runner::consume(bool final)
 
 void Runner::queueSpotifySong(const QString &line)
 {
-    if (m_cancelled || !m_publicationError.isEmpty() || !m_downloadTemp) return;
+    if (m_cancelled || !m_publicationError.isEmpty() || !m_spotifyRecordError.isEmpty() || !m_downloadTemp) return;
+    // Do not use a directory scan/timer to infer completion: FFmpeg and the tag
+    // writer can already have created a nonempty file that is still being used.
     // spotDL emits Downloaded only after conversion and metadata embedding.
-    const auto match = QRegularExpression("^Downloaded \"(.*)\": https?://").match(line);
+    // The URL is irrelevant to identifying the finished file.
+    const auto match = QRegularExpression("^Downloaded \"(.*)\":\\s*https?://").match(line);
     if (!match.hasMatch()) return;
     QString name = match.captured(1);
     name.remove(QRegularExpression("[/\\\\?*|<>]"));
     name.replace(QRegularExpression("\\s{2,}"), " ");
     name.replace('"', '\'');
     name.replace(':', '-');
+    // Rich may insert/remove whitespace at a wrap boundary. Match without
+    // whitespace, but require a unique filename before touching any download.
+    const auto comparable = [](QString value) {
+        value.remove(QRegularExpression("\\s+"));
+        return value.normalized(QString::NormalizationForm_C);
+    };
     const auto &job = m_model->jobs[m_row];
     QStringList matches;
     for (const auto &file : QDir(m_downloadTemp->path()).entryInfoList({"*." + job.format}, QDir::Files)) {
         if (file.size() <= 0 || !QRegularExpression("^[A-Za-z0-9]{22} - ").match(file.fileName()).hasMatch()) continue;
-        if (file.completeBaseName().mid(25) == name) matches << file.absoluteFilePath();
+        if (comparable(file.completeBaseName().mid(25)) == comparable(name))
+            matches << file.absoluteFilePath();
     }
-    // Ambiguous or truncated names are verified against the final metadata;
-    // never guess which file has finished while another may still be written.
-    if (matches.size() != 1 || m_spotifyQueued.contains(matches.first())) return;
+    // Only deduplicate after looking for a new file: distinct tracks may share
+    // the same artist/title and must each be copied.
+    if (matches.isEmpty()) {
+        for (const auto &path : m_spotifyQueued)
+            if (comparable(QFileInfo(path).completeBaseName().mid(25)) == comparable(name)) return;
+    }
+    // Never silently defer completed songs until the end of a large playlist.
+    // If a filename cannot be identified safely, stop and retain that download;
+    // previously confirmed songs still finish copying through complete().
+    if (matches.size() != 1) {
+        m_spotifyRecordError = i18n::text("No se pudo identificar el archivo de la canción terminada: %1. Se ha detenido la descarga; los temas ya guardados se conservan.")
+                                 .arg(match.captured(1));
+        emit log(m_spotifyRecordError);
+        if (m_process) {
+            closeProcessTree();
+            m_process->kill();
+        }
+        return;
+    }
+    if (m_spotifyQueued.contains(matches.first())) return;
     m_spotifyQueued.insert(matches.first());
     m_spotifyCopyQueue << matches.first();
     copyNextSpotifySong();

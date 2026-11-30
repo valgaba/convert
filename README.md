@@ -1,435 +1,427 @@
 # Convert
 
-Primera versión de una aplicación de escritorio en **Qt 6.7 / C++17**, con
-apariencia basada en la interfaz actual de Radit. El código es nuevo; no se
-ha copiado código del repositorio Spotify-Downloader ni de Radit.
+An early version of a desktop application built with **Qt 6.7 / C++17**, with
+an appearance based on the current Radit interface. The code is new; no code
+has been copied from the Spotify-Downloader or Radit repositories.
 
-## Funciones implementadas
+## Implemented features
 
-- Arrastrar archivos y enlaces directamente a la lista.
-- Pegar URL de YouTube y Spotify sobre la lista con **Ctrl+V** o **botón derecho > Pegar**.
-- Conversión con FFmpeg a MP4, MKV, WebM, MP3, WAV, FLAC, M4A, Opus y Ogg.
-- **Audio…** configura los valores de las nuevas entradas de audio: tasa de bits
-  de 64 a 320 kb/s, frecuencia de muestreo y canales originales, mono o estéreo.
-  WAV permite 16, 24 o 32 bits; FLAC, 16 o 24 bits. MP3 admite muestreo
-  automático, 32000, 44100 o 48000 Hz; Opus utiliza 48000 Hz.
-- **Botón derecho > Opciones de audio…** cambia esos valores para una entrada
-  o varias del mismo formato. Los valores se muestran al dejar el puntero sobre
-  su celda Formato. Los ajustes generales se conservan entre sesiones; los
-  individuales se conservan si está activada la opción de recordar la cola.
-  Se aplican a archivos locales y descargas de YouTube y Spotify. Las opciones
-  de audio están desactivadas para salidas de vídeo.
-- Enlaces YouTube con yt-dlp, incluidos enlaces de listas.
-- El registro de YouTube muestra la extracción y el archivo terminado, con
-  salida de Python sin almacenamiento intermedio. Para salidas de audio de una
-  playlist, primero se descargan los archivos originales de toda la entrada y
-  después se convierten al formato elegido y se guardan en el destino. El
-  registro anuncia estas fases para distinguir la descarga de la conversión.
-- Canciones, álbumes y listas públicas de Spotify mediante **spotDL externo**.
-- Cada playlist ocupa una sola entrada. Pegar el enlace no consulta ni enumera
-  sus canciones; **Iniciar cola** lo envía directamente a la herramienta de
-  descarga con el formato y las opciones elegidos. No hay contador de canciones,
-  expansión en filas ni límite de tres minutos para consultar la playlist.
-  Spotify procesa las canciones de una en una. Cuando confirma una canción
-  terminada, Convert la copia en segundo plano a la salida con el nombre
-  `Artista - Título.ext`, sin identificador. Si existe, añade ` (2)`, etc.
-  Las canciones ya copiadas permanecen en el destino aunque falle otra posterior.
-  Cada copia se comprueba leyendo el destino y comparando su SHA-256 con el
-  contenido de origen; entonces se borra su archivo temporal local. Si la copia
-  o su verificación fallan, se conserva el original temporal. Si el borrado no
-  es posible, se avisa en el registro sin volver a copiar la canción.
-  Si todas se verifican y guardan, se retira la entrada; si falla alguna, queda
-  con error y se conserva la descarga parcial local. El registro muestra las
-  rutas. Si el nombre de una notificación no permite identificar un archivo de
-  forma inequívoca, su copia se pospone a la verificación final.
-- Las filas se numeran desde 1. La barra inferior muestra entradas actuales,
-  pendientes, completadas, errores y el total de la sesión (actuales más
-  completadas). Una playlist cuenta como una entrada, no como sus canciones.
-- Archivos locales: salida en la carpeta de origen de cada archivo.
-- Enlaces: salida en la carpeta de descargas seleccionada.
-- Formato individual: pulsar la celda **Formato** de una fila y elegir en su
-  desplegable. Spotify ofrece únicamente formatos de audio. También admite F2.
-- Para cambiar el formato de varias entradas, seleccionarlas y pulsar
-  **Aplicar a selección**. Ese botón aplica también las opciones generales de
-  audio y la carpeta **Salida URL**
-  a todas las entradas seleccionadas, incluidos los archivos locales.
-- Cola secuencial, progreso, registro, cancelación, reintento y apertura del destino.
-- **Borrar registro**, encima del log o en su menú del botón derecho, vacía el
-  texto mostrado. Puede usarse durante una descarga o conversión; los mensajes
-  posteriores continúan apareciendo y la cola y los archivos no se modifican.
-- Preferencias de herramientas y restauración opcional de la cola entre sesiones.
-- Los trabajos completados correctamente se retiran automáticamente de la lista.
-  El resultado permanece en disco y su ubicación queda en el registro.
-- **Botón derecho > Borrar lista** vacía toda la cola cuando está detenida,
-  conservando los archivos originales y las salidas. La lista se guarda vacía.
+- Drag files and links directly into the list.
+- Paste YouTube and Spotify URLs into the list with **Ctrl+V** or
+  **right-click > Paste into list**.
+- Convert with FFmpeg to MP4, MKV, WebM, MP3, WAV, FLAC, M4A, Opus and Ogg.
+- **Audio…** configures new audio entries: bit rates from 64 to 320 kb/s,
+  sample rate, and original, mono or stereo channels. WAV supports 16, 24 or
+  32 bits; FLAC supports 16 or 24 bits. MP3 supports automatic sampling,
+  32000, 44100 or 48000 Hz; Opus uses 48000 Hz.
+- **Right-click > Audio options…** changes these settings for one entry or
+  several entries with the same format. Hover over the Format cell to view
+  the settings. Global settings persist between sessions; individual settings
+  persist when queue restoration is enabled. They apply to local files and
+  YouTube and Spotify downloads. Audio options are disabled for video outputs.
+- YouTube links through yt-dlp, including playlist links.
+- The YouTube log shows extraction and completed files, with unbuffered Python
+  output. For audio output from a playlist, the original files for the entire
+  entry are downloaded first, then converted to the selected format and saved
+  to the destination. The log announces these stages to distinguish downloading
+  from conversion.
+- Spotify tracks, albums and public playlists through **external spotDL**.
+- Each playlist occupies one entry. Pasting a link does not query or enumerate
+  its songs; **Start queue** sends it directly to the download tool with the
+  selected format and settings. There is no song counter, expansion into rows
+  or three-minute playlist query limit. Spotify processes songs one at a time.
+  When it confirms a completed song, Convert copies it to the output in the
+  background as `Artist - Title.ext`, without an identifier. If that name
+  exists, it adds ` (2)`, and so on. Songs already copied remain at the
+  destination even if a later song fails. Each copy is verified by reading
+  the destination and comparing its SHA-256 with the source; the local
+  temporary file is then deleted. If copying or verification fails, the local
+  original is retained. If deletion fails, the log reports it without copying
+  the song again. If all songs are verified and saved, the entry is removed;
+  otherwise it remains marked as failed and the partial local download is
+  preserved. The log shows the paths. Wrapped log messages and accented names
+  are handled when identifying completed songs. If a notification's name cannot
+  identify a file unambiguously, downloading stops and downloaded files are
+  retained; songs already saved remain at the destination.
+- Rows are numbered from 1. The bottom bar shows current entries, pending,
+  completed, failed and the session total (current plus completed). A playlist
+  counts as one entry, rather than the number of songs it contains.
+- Local files: output goes to each file's source folder.
+- Links: output goes to the selected download folder.
+- Individual formats: click a row's **Format** cell and choose from its
+  dropdown. Spotify only offers audio formats. F2 is also supported.
+- To change several entries, select them and click **Apply to selection**.
+  This button also applies the global audio settings and the **URL output**
+  folder to all selected entries, including local files.
+- Sequential queue, progress, log, cancellation, retries and destination opening.
+- **Clear log**, above the log or in its right-click menu, clears the displayed
+  text. It can be used during downloads or conversions; new messages continue
+  to appear, and the queue and files are unaffected.
+- Tool preferences and optional queue restoration between sessions.
+- Successfully completed jobs are automatically removed from the list. Their
+  output remains on disk, and its location is recorded in the log.
+- **Right-click > Clear list** empties the entire queue while it is stopped,
+  preserving original files and outputs. The saved list is also cleared.
 
-Los controles de edición se desactivan durante el procesamiento. **Detener cola**
-cancela el trabajo actual y deja los siguientes pendientes. Las entradas
-canceladas y fallidas requieren **Reintentar selección** antes de iniciar la cola.
-Cambiar su formato también las deja pendientes para un nuevo intento.
-Por defecto, el programa abre con la lista vacía. Conserva las rutas, el formato
-general y las preferencias, pero no recupera archivos ni URL anteriores. Para
-conservar entradas pendientes, activar **Preferencias > Recordar la cola entre
-sesiones**. Al recuperar una sesión con esa opción, las entradas que estaban
-procesándose quedan canceladas; no se inicia ninguna descarga automáticamente.
+Editing controls are disabled during processing. **Stop queue** cancels the
+current job and leaves subsequent jobs pending. Cancelled and failed entries
+require **Retry selected** before starting the queue. Changing their format
+also marks them as pending for another attempt.
+By default, the application opens with an empty list. It retains paths, the
+global format and preferences, but does not restore previous files or URLs.
+To retain pending entries, enable **Preferences > Remember queue between
+sessions**. When restoring a session, entries that were processing are marked
+as cancelled; no download starts automatically.
 
-Cada archivo arrastrado se convierte en su propia carpeta de origen, incluso
-si se añaden archivos de carpetas distintas en una misma operación. Ese es el
-destino predeterminado y los originales se conservan. Para utilizar en cambio
-la carpeta **Salida URL**, seleccionar los archivos y pulsar **Aplicar a selección**;
-el cambio se conserva al cerrar y volver a abrir si está activada la opción de
-recordar la cola.
-Para elegir otra ubicación en una entrada concreta, usar **botón derecho >
-Cambiar carpeta de salida…**. También sirve para varias filas seleccionadas.
-El cambio deja las entradas pendientes y se conserva entre sesiones cuando se
-activa la opción de recordar la cola.
-Esto permite elegir un destino alternativo si la carpeta de origen no admite
-escritura, sin cambiar el comportamiento predeterminado del resto de archivos.
+Each dragged file is converted in its own source folder, even when files from
+different folders are added together. This is the default destination, and
+originals are preserved. To use **URL output** instead, select the files and
+click **Apply to selection**. This change persists after closing and reopening
+when queue restoration is enabled.
+To choose a different location for a specific entry, use **right-click >
+Change output folder…**. This also works with multiple selected rows. The
+change marks entries as pending and persists between sessions when queue
+restoration is enabled. This provides an alternative destination when a source
+folder is not writable, without changing the default for other files.
 
-Para YouTube y Spotify, la carpeta de descargas predeterminada de una
-configuración nueva es `salida/` junto a `convert.exe` (`out/bin/salida`).
-Una carpeta guardada anteriormente se conserva. Al cambiar el destino de enlaces
-que ya están en la lista, hay que seleccionarlos y pulsar **Aplicar a selección**;
-el campo superior por sí solo solo cambia el destino de las URL nuevas.
-Se aceptan rutas pegadas entre
-comillas y direcciones locales `file:///`; las rutas relativas se resuelven
-respecto al ejecutable. El registro muestra la ruta utilizada y se comprueba que
-el destino admite escritura antes de iniciar las herramientas.
+For YouTube and Spotify, a new configuration defaults to the `salida/` folder
+next to `convert.exe` (`out/bin/salida`). A previously saved folder is retained.
+To change the destination of links already in the list, select them and click
+**Apply to selection**; changing the top field alone only affects new URLs.
+Quoted paths and local `file:///` URLs are accepted; relative paths are resolved
+against the executable's location. The log shows the path used, and destination
+write access is checked before starting the tools.
 
-La lista recibe el foco al abrir el programa para poder pegar URL directamente.
-También permite varias URL separadas por espacios o saltos de línea. Los controles
-de pegado y arrastre se desactivan mientras se procesa la cola. Si se ha activado
-la restauración de la cola, los archivos locales no completados utilizan su carpeta de origen salvo
-que se haya elegido explícitamente otro destino.
-Los trabajos completados guardados por versiones anteriores se omiten al
-restaurar. Los errores y cancelados permanecen en la lista hasta que se reintenten
-o se quiten manualmente. El contador de completados corresponde a la sesión actual.
+The list receives focus at startup so URLs can be pasted immediately. Multiple
+URLs separated by spaces or line breaks are supported. Paste and drag controls
+are disabled while the queue is processing. When queue restoration is enabled,
+unfinished local files use their source folder unless another destination was
+explicitly selected.
+Completed jobs saved by older versions are skipped during restoration. Failed
+and cancelled jobs remain until retried or manually removed. The completed
+counter applies to the current session.
 
-## Compilar en Windows
+## Building on Windows
 
-Kit elegido: **Qt oficial 6.7.0 MinGW 64 bits**, con MinGW 11.2.0 de esa
-instalación. No utilizar herramientas ni bibliotecas de MSYS2 con este kit.
+Selected kit: **official Qt 6.7.0 MinGW 64-bit**, with MinGW 11.2.0 from that
+installation. Do not use MSYS2 tools or libraries with this kit.
 
-### Abrir con qmake en Qt Creator
+### Opening with qmake in Qt Creator
 
-1. Cerrar el proyecto CMake abierto mediante **Archivo > Cerrar proyecto**.
-2. Abrir **Archivo > Abrir archivo o proyecto** y seleccionar **`convert.pro`**.
-3. Elegir **Desktop Qt 6.7.0 MinGW 64-bit**. El kit debe tener asignado el
-   compilador C++ `C:/Qt/Tools/mingw1120_64/bin/g++.exe`.
-4. Activar la compilación fuera del directorio fuente (shadow build) y utilizar,
-   por ejemplo, `out/creator-qmake-qt67-release` como directorio de compilación.
-5. Pulsar **Configurar proyecto**, **Ctrl+B** para compilar y el botón **Ejecutar**.
+1. Close any open CMake project using **File > Close Project**.
+2. Choose **File > Open File or Project** and select **`convert.pro`**.
+3. Select **Desktop Qt 6.7.0 MinGW 64-bit**. The kit must use the C++ compiler
+   at `C:/Qt/Tools/mingw1120_64/bin/g++.exe`.
+4. Enable a shadow build outside the source directory and use a build directory
+   such as `out/creator-qmake-qt67-release`.
+5. Click **Configure Project**, press **Ctrl+B** to build, then click **Run**.
 
-`convert.pro` incluye todas las fuentes, cabeceras y recursos. qmake genera
-automáticamente las reglas de moc y rcc. El ejecutable se genera en `out/bin`.
-No es necesario convertir ni modificar las clases C++ para utilizar qmake.
-Un kit sin compilador C++ asignado también debe corregirse para usar qmake.
+`convert.pro` includes all sources, headers and resources. qmake generates moc
+and rcc rules automatically. The executable is written to `out/bin`.
+No C++ class changes are required to use qmake. A kit without an assigned C++
+compiler must still be corrected before building with qmake.
 
-### Compilar desde PowerShell
+### Building from PowerShell
 
-Desde PowerShell en la raíz del proyecto:
+From PowerShell in the project root:
 
 ```powershell
 .\build.ps1 -Deploy
 .\out\bin\convert.exe
 ```
 
-El script ejecuta qmake, compila en `out/qmake-qt67-mingw-release` y ejecuta el
-`windeployqt` del mismo kit. No instala ni descarga programas externos.
-Si tus rutas difieren, admite `-QtRoot` y `-MinGWRoot`.
-Para compilar sin copiar las DLL Qt: `./build.ps1`.
-El archivo `CMakeLists.txt` se conserva como alternativa; el flujo principal
-solicitado ahora utiliza `convert.pro` y no depende de CMake ni de JOM.
+The script runs qmake, builds in `out/qmake-qt67-mingw-release` and runs
+`windeployqt` from the same kit. It does not install or download external tools.
+Use `-QtRoot` and `-MinGWRoot` if your installation paths differ.
+To build without copying Qt DLLs, run `./build.ps1`.
+`CMakeLists.txt` remains available as an alternative; the primary workflow uses
+`convert.pro` and does not depend on CMake or JOM.
 
-En Windows, la compilación ejecuta `prepare-runtime.ps1` para restablecer la
-integridad **media**, que es el nivel normal del usuario, en `convert.exe` y los
-ejecutables de `tools/` (y las carpetas antiguas `bin/` y `ffmpeg/`). Esto evita que una etiqueta de
-integridad baja heredada de la carpeta de compilación haga arrancar Convert o
-sus herramientas sin permiso para escribir en carpetas de música normales.
-También establece ese nivel en `out/bin` y las carpetas de herramientas para
-que los ejecutables nuevos lo hereden cuando el enlazador los sustituya.
-El ajuste no modifica los permisos de esas carpetas ni concede privilegios de
-administrador. También se puede aplicar sin recompilar:
+On Windows, the build runs `prepare-runtime.ps1` to restore **medium integrity**,
+the normal user level, on `convert.exe` and executables in `tools/` (as well as
+the legacy `bin/` and `ffmpeg/` folders). This prevents a low integrity label
+inherited from the build folder from starting Convert or its tools without
+write access to ordinary music folders. It also sets that level on `out/bin`
+and the tool folders so new executables inherit it when replaced by the linker.
+The adjustment does not change folder access permissions or grant administrator
+privileges. It can also be applied without rebuilding:
 
 ```powershell
 .\prepare-runtime.ps1
 ```
 
-Después hay que cerrar y volver a abrir Convert, porque un proceso que ya está
-en ejecución conserva su nivel anterior. Si se incorpora esta corrección a un
-proyecto abierto en Qt Creator, ejecutar **qmake** para actualizar el paso de
-poscompilación. Referencia: [integridad obligatoria de Windows](https://learn.microsoft.com/en-us/windows/win32/secauthz/mandatory-integrity-control).
+Close and reopen Convert afterwards: a running process retains its previous
+level. When adding this fix to a project already open in Qt Creator, run
+**qmake** to refresh the post-build step. Reference:
+[Windows mandatory integrity control](https://learn.microsoft.com/en-us/windows/win32/secauthz/mandatory-integrity-control).
 
-## Herramientas de ejecución
+## Runtime tools
 
-Instalar por separado desde sus proyectos oficiales:
+For a source build, install tools separately from their official projects:
 
-| Herramienta | Uso | Ubicación automática junto al ejecutable |
+| Tool | Purpose | Automatic location next to the executable |
 | --- | --- | --- |
-| [FFmpeg](https://ffmpeg.org/download.html) | Conversión y posprocesamiento | `tools/ffmpeg.exe` |
-| ffprobe (misma distribución FFmpeg) | Duración y progreso de conversión | `tools/ffprobe.exe` |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) | Descargas YouTube | `tools/yt-dlp.exe` |
-| [spotDL](https://spotdl.readthedocs.io/en/latest/installation/) | Enlaces Spotify | `tools/spotdl.exe` |
-| [Deno](https://github.com/denoland/deno/releases) | Motor JavaScript para YouTube | `tools/deno.exe` |
+| [FFmpeg](https://ffmpeg.org/download.html) | Conversion and post-processing | `tools/ffmpeg.exe` |
+| ffprobe (same FFmpeg distribution) | Duration and conversion progress | `tools/ffprobe.exe` |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) | YouTube downloads | `tools/yt-dlp.exe` |
+| [spotDL](https://spotdl.readthedocs.io/en/latest/installation/) | Spotify links | `tools/spotdl.exe` |
+| [Deno](https://github.com/denoland/deno/releases) | JavaScript runtime for YouTube | `tools/deno.exe` |
 
-La primera ubicación automática es `tools/` junto a `convert.exe`: en este proyecto,
-`C:/Users/victo/Desktop/proyectos qt/convert/out/bin/tools/`.
-Después se buscan en las carpetas antiguas `bin/` y `ffmpeg/`, en la carpeta del
-ejecutable y en PATH. Si una preferencia apuntaba al antiguo `bin/` de este
-ejecutable y el archivo ya no está allí, se actualiza a `tools/` si existe.
-**Preferencias** permite seleccionar rutas absolutas que tienen prioridad sobre
-la búsqueda automática; deja el campo vacío para utilizarla.
-Si instalas spotDL con Python, selecciona el
-`spotdl.exe` de la carpeta Scripts de esa instalación o entorno virtual.
-FFmpeg y ffprobe deben estar juntos para el posprocesamiento de yt-dlp.
-FFmpeg debe incluir los codificadores libx264, libvpx-vp9, libmp3lame, AAC,
-FLAC, libopus y libvorbis según el formato elegido. La aplicación muestra
-el error de la herramienta si falta un codificador.
+The first automatic search location is `tools/` next to `convert.exe`, which
+in this workspace is `C:/Users/victo/Desktop/proyectos qt/convert/out/bin/tools/`.
+The search then checks the legacy `bin/` and `ffmpeg/` folders, the executable's
+folder and PATH. If a preference points to this executable's old `bin/` folder
+and the file is no longer there, it is updated to `tools/` if the file exists
+there. **Preferences** allows absolute paths, which take priority over automatic
+search; leave a field empty to use automatic detection.
+If spotDL is installed with Python, select `spotdl.exe` from that installation's
+or virtual environment's Scripts folder. FFmpeg and ffprobe must be together
+for yt-dlp post-processing. FFmpeg must include libx264, libvpx-vp9, libmp3lame,
+AAC, FLAC, libopus and libvorbis encoders, depending on the selected format.
+The application displays the tool's error if an encoder is missing.
 
-Para el soporte completo de YouTube, las versiones recientes de yt-dlp utilizan
-yt-dlp-ejs y un runtime JavaScript compatible. Convert detecta `deno.exe` en las
-mismas carpetas de herramientas o mediante **Preferencias > deno** y pasa su ruta
-explícitamente tanto a yt-dlp como a spotDL. También incorpora esa carpeta al
-PATH de sus procesos hijos. Utilizar Deno 2.3 o posterior; el entorno local incluye
-Deno 2.9.8 de su distribución oficial para Windows x64, con licencia en
-`tools/deno-LICENSE.md`. Al distribuir Convert, conservar también ese ejecutable
-y su licencia en la carpeta `tools`. Los ejecutables oficiales de yt-dlp ya incluyen
-los componentes EJS correspondientes. Referencia:
-[guía EJS de yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/EJS).
+For full YouTube support, recent yt-dlp versions use yt-dlp-ejs and a compatible
+JavaScript runtime. Convert detects `deno.exe` in the same tool folders or through
+**Preferences > deno**, and explicitly passes its path to both yt-dlp and spotDL.
+It also adds that folder to its child processes' PATH. Use Deno 2.3 or later;
+the local environment includes Deno 2.9.8 from the official Windows x64
+distribution, with its license in `tools/deno-LICENSE.md`. When distributing
+Convert, retain both the executable and its license in `tools`. Official yt-dlp
+executables already include the corresponding EJS components. Reference:
+[yt-dlp EJS guide](https://github.com/yt-dlp/yt-dlp/wiki/EJS).
 
-Spotify se integra como en la idea del
-[repositorio de referencia](https://github.com/WilliamSchack/Spotify-Downloader):
-usa sus enlaces y metadatos para localizar audio en YouTube. Esta versión delega
-esa tarea a [spotDL](https://spotdl.readthedocs.io/en/latest/usage/).
-No extrae el flujo de audio de Spotify. Las coincidencias dependen de spotDL y
-pueden corresponder a otra versión de una canción. No se configura OAuth,
-cookies ni acceso a listas privadas en esta primera versión.
+Spotify integration follows the approach of the
+[reference repository](https://github.com/WilliamSchack/Spotify-Downloader):
+use Spotify links and metadata to locate audio on YouTube. This version delegates
+that task to [spotDL](https://spotdl.readthedocs.io/en/latest/usage/).
+It does not extract Spotify's audio stream. Matches depend on spotDL and may
+refer to a different version of a song. OAuth, cookies and private playlist
+access are not configured in this early version.
 
-## Archivos y calidad
+## Files and quality
 
-Las conversiones locales se escriben en un archivo temporal único dentro del
-destino, sin crear subcarpetas, para admitir carpetas de red que permiten crear
-archivos pero restringen la creación de directorios. Solo se renombran tras
-finalizar correctamente. Se conserva el nombre original cambiando solo la
-extensión: `nombre.ext`. Si ya existe, se usa `nombre (2).ext`, `nombre (3).ext`,
-etc. Esto también se aplica cuando origen y salida tienen el mismo formato y
-carpeta. No se sobrescribe el archivo de entrada ni una salida
-existente. Cancelar una conversión elimina su temporal.
+Local conversions are written to a unique temporary file inside the destination,
+without creating subfolders. This supports network folders that allow creating
+files but restrict directory creation. Files are renamed only after successful
+completion. The original name is retained with a different extension:
+`name.ext`. If it already exists, `name (2).ext`, `name (3).ext`, etc. are used.
+This also applies when source and output have the same format and folder.
+Neither the input file nor an existing output is overwritten. Cancelling a
+conversion removes its temporary file.
 
-Las descargas se guardan **directamente en la carpeta elegida**, sin crear
-subcarpetas `descarga-…`. Los nombres finales no incluyen identificadores:
-Spotify utiliza `Artista - Título.ext` y YouTube el título del vídeo. Se conservan
-los detalles de la versión que forman parte del título. Si el nombre ya existe,
-se añade ` (2)`, ` (3)`, etc.; no se sobrescriben salidas anteriores.
+Downloads are saved **directly in the selected folder**, without creating
+`descarga-…` subfolders. Final names contain no identifiers: Spotify uses
+`Artist - Title.ext`, and YouTube uses the video title. Version details that
+are part of a title are retained. If a name already exists, ` (2)`, ` (3)`, etc.
+are added; previous outputs are not overwritten.
 
-Para comprobar cada descarga sin confundir canciones con el mismo título, se
-descarga primero a una carpeta temporal local de trabajo (`convert-download-XXXXXX`
-dentro del directorio temporal de herramientas). No se crean carpetas de trabajo
-en el servidor de salida. Los identificadores solo aparecen en esos nombres
-internos. Tras validar la salida se copian los archivos al destino con el
-nombre limpio, en segundo plano y sin sobrescribir archivos existentes. La copia
-puede cancelarse; si falla, el registro muestra la causa y se conserva la descarga
-local. En Spotify, la copia comienza con cada notificación de canción completada,
-sin esperar al final de toda la playlist. Si falla la escritura en el destino,
-se detiene spotDL y se conservan los archivos locales para su recuperación.
-Las copias terminadas permanecen en el destino; se intenta eliminar la
-copia incompleta. Si la descarga falla o se cancela, los archivos parciales se
-conservan en esa carpeta de trabajo y el registro muestra su ruta. Reintentar
-inicia una descarga nueva. No se renombran archivos ni se mueven las subcarpetas
-creadas por versiones anteriores. El progreso YouTube corresponde
-al flujo actual de la herramienta, no al total de una lista. Spotify y las
-conversiones sin duración disponible muestran progreso indeterminado.
+To verify downloads without confusing songs that share a title, files are first
+downloaded to a local temporary working folder (`convert-download-XXXXXX`
+under the tools' temporary directory). No working folders are created on the
+output server. Identifiers appear only in these internal names. After validation,
+files are copied to the destination in the background with clean names and
+without overwriting existing files. Copying can be cancelled; if it fails, the
+log shows the cause and the local download is retained. For Spotify, copying
+begins with each completed-song notification, without waiting for the entire
+playlist. If writing to the destination fails, spotDL is stopped and local
+files are preserved for recovery.
+Completed copies remain at the destination; the application attempts to remove
+an incomplete copy. If downloading fails or is cancelled, partial files remain
+in the working folder and the log shows its path. Retrying starts a new download.
+Files and subfolders created by older versions are not renamed or moved.
+YouTube progress reflects the tool's current stream, rather than an entire
+playlist. Spotify and conversions without duration information show
+indeterminate progress.
 
-La verificación utiliza las rutas finales informadas por yt-dlp y los
-identificadores de la relación de canciones generada por spotDL. Los informes
-temporales de spotDL se guardan fuera de la carpeta de salida y sus errores se
-copian al registro de la aplicación.
-spotDL se ejecuta dentro de su carpeta de trabajo con una plantilla de nombre
-relativa, para impedir que su limpieza de rutas cambie la carpeta seleccionada.
+Verification uses final paths reported by yt-dlp and identifiers in the song
+list generated by spotDL. Temporary spotDL reports are saved outside the output
+folder, and errors are copied to the application log.
+spotDL runs inside its working folder with a relative filename template to
+prevent its path sanitization from changing the selected folder.
 
-## Identidad visual
+## Visual identity
 
-La referencia es el Radit local actual: paneles `#181e2c`, cabeceras violeta
-`#4e4d7a`, controles `#262c3b`, acentos `#80A4AE` y tipografía Segoe UI.
-La ventana principal, preferencias, menús, tabla y registro siguen esa paleta.
-**Ayuda > Acerca de Convert** abre un diálogo propio con tres columnas, logotipo
-central, versión, autor y créditos de las herramientas, con el estilo de Radit.
+The reference is the current local Radit application: `#181e2c` panels,
+`#4e4d7a` violet headings, `#262c3b` controls, `#80A4AE` accents and Segoe UI.
+The main window, preferences, menus, table and log follow this palette.
+**Help > About Convert** opens a custom three-column dialog with a central logo,
+version, author and tool credits in the Radit style.
 
-El icono es una **C** recta, gruesa y redondeada, siguiendo la letra de la
-captura de referencia, con el acabado azul grisáceo y las bandas diagonales
-de la identidad actual.
-Se incluye en la ventana, el encabezado, Acerca de y los recursos del ejecutable
-Windows. Sus fuentes están en `svn/convert.svg`; `svn/convert.png` y
-`svn/convert.ico` se incluyen para su uso sin dependencias SVG adicionales.
-El ICO incluye tamaños de 16 a 256 píxeles y el PNG tiene 512 píxeles.
-Al arrancar se muestra una pantalla de inicio basada en la composición de Radit:
-fondo oscuro, C grande, nombre blanco, líneas cian, versión y autor. Su imagen
-está en `svn/splashscreen.png` a doble resolución (1000 × 572) y se presenta a
-500 × 286 puntos, con un breve intervalo de lectura sin bloquear el bucle de
-eventos. La versión se dibuja en tiempo de ejecución.
-Para regenerar icono, PNG y pantalla de inicio en Windows se puede ejecutar
-`./generate-icon.ps1`; utiliza System.Drawing y Arial Rounded MT Bold para el
-nombre del splash. La aplicación usa las imágenes ya generadas y no requiere
-esa fuente para mostrarlas. Este script genera imágenes, no compila ni ejecuta
-la aplicación.
+The icon is an upright, thick, rounded **C**, following the lettering of the
+reference screenshot, with the current blue-grey finish and diagonal bands.
+It appears in the window, header, About dialog and Windows executable resources.
+Its source is `svn/convert.svg`; `svn/convert.png` and `svn/convert.ico` are
+included for use without additional SVG dependencies. The ICO contains sizes
+from 16 to 256 pixels, and the PNG is 512 pixels.
+Startup shows a splash screen based on Radit's composition: a dark background,
+large C, white name, cyan lines, version and author. Its image is
+`svn/splashscreen.png`, at double resolution (1000 × 572), displayed at
+500 × 286 logical pixels with a brief reading interval that does not block
+the event loop. The version is drawn at runtime.
+To regenerate the icon, PNG and splash screen on Windows, run
+`./generate-icon.ps1`; it uses System.Drawing and Arial Rounded MT Bold for the
+splash name. The application uses the generated images and does not need that
+font to display them. This script generates images; it does not build or run
+the application.
 
-Después de incorporar estos archivos, ejecutar **qmake** en Qt Creator antes
-de compilar para actualizar fuentes y el icono del ejecutable.
+After incorporating these files, run **qmake** in Qt Creator before building
+to refresh the sources and executable icon.
 
-MP4/MKV locales utilizan H.264/AAC; WebM utiliza VP9/Opus. MP3 y AAC locales se
-codifican a 192 kbit/s; Opus a 160 kbit/s. yt-dlp selecciona las pistas disponibles
-y convierte o combina según el contenedor solicitado. WAV/FLAC no recuperan la
-calidad perdida de una fuente comprimida. No hay controles de calidad avanzados.
+Local MP4/MKV output uses H.264/AAC; WebM uses VP9/Opus. Audio encoding follows
+the selected bit rate, sample rate, channel and bit depth settings described
+above. yt-dlp selects available tracks, and output is converted or combined
+according to the requested container. WAV/FLAC cannot restore quality lost
+in a compressed source. Advanced encoder quality controls are not exposed.
 
-La cola, rutas y preferencias se guardan mediante QSettings en el perfil del
-usuario (`RaditTools/Convert`); el registro se mantiene en memoria. En Windows,
-la cancelación intenta terminar también los procesos hijos mediante un Job
-Object. Si Windows no permite agruparlos, se avisa en el registro. El cierre
-forzado de la aplicación puede dejar temporales sin limpiar.
+The queue, paths and preferences are saved through QSettings in the user profile
+(`RaditTools/Convert`); the log is kept in memory. On Windows, cancellation also
+attempts to terminate child processes through a Job Object. If Windows prevents
+grouping them, the log reports it. Forcibly closing the application may leave
+temporary files behind.
 
-Las herramientas reciben `TEMP`, `TMP` y `TMPDIR` apuntando a una carpeta
-exclusiva por trabajo dentro de `temp/`, junto a `convert.exe`
-(`out/bin/temp/run-XXXXXX`). Esto permite a los ejecutables de yt-dlp y spotDL
-empaquetados con PyInstaller descomprimirse sin depender de las rutas temporales
-heredadas. Si esa ubicación no permite crear carpetas, se intenta el directorio
-de datos locales de Convert y, después, el temporal del sistema. La ruta utilizada
-aparece en el registro y se elimina al finalizar o cancelar el trabajo. No se
-modifican las variables de entorno de Windows ni de Qt Creator.
+Tools receive `TEMP`, `TMP` and `TMPDIR` pointing to a dedicated folder per job
+inside `temp/` next to `convert.exe` (`out/bin/temp/run-XXXXXX`). This lets
+PyInstaller-packaged yt-dlp and spotDL executables unpack without relying on
+inherited temporary paths. If folders cannot be created there, Convert tries
+its local data directory, then the system temporary directory. The path used
+is logged and removed when the job finishes or is cancelled. Windows and
+Qt Creator environment variables are not changed.
 
-En Windows, spotDL recibe además un perfil propio en `out/bin/data/spotdl-profile`
-mediante el entorno de su proceso. Su carpeta `.spotdl` queda dentro de ese perfil,
-y las rutas AppData de sus dependencias también se redirigen allí. Si no se puede
-escribir junto al ejecutable, se intenta el directorio de datos locales de Convert.
-Esta carpeta persiste entre trabajos y su ubicación aparece en el registro.
-No se modifica `C:/Users/<usuario>/.spotdl` ni los permisos del perfil de Windows.
-La redirección es necesaria incluso con `--no-cache`, porque spotDL crea su
-carpeta al importar los módulos, antes de leer las opciones de la línea de comandos.
+On Windows, spotDL also receives its own profile at `out/bin/data/spotdl-profile`
+through its process environment. Its `.spotdl` folder is placed inside that
+profile, and its dependencies' AppData paths are redirected there too. If the
+executable's folder is not writable, Convert tries its local data directory.
+This folder persists between jobs, and its location is logged.
+Neither `C:/Users/<user>/.spotdl` nor Windows user profile permissions are changed.
+Redirection is needed even with `--no-cache`, because spotDL creates its folder
+while importing modules, before reading command-line options.
 
-## Idioma de la interfaz
+## Interface language
 
-Convert utiliza **inglés** por defecto. En **Preferences → Language / Idioma**
-se puede elegir **English** o **Castellano** y pulsar **Save / Guardar**. El cambio
-se guarda en `interface/language` mediante QSettings y se aplica al cerrar y
-volver a abrir Convert. Cancelar Preferencias descarta el cambio.
+Convert uses **English** by default. In **Preferences → Language / Idioma**,
+choose **English** or **Castellano** and click **Save / Guardar**. The choice is
+saved in `interface/language` through QSettings and takes effect after closing
+and reopening Convert. Cancelling Preferences discards the change.
 
-La selección afecta a menús, tabla, opciones de audio, Acerca de, pantalla de
-inicio, gestor de actualizaciones y mensajes propios del registro e instalador.
-Los mensajes emitidos por FFmpeg, yt-dlp, spotDL, Windows y los cuadros de diálogo
-nativos conservan el idioma proporcionado por esas herramientas o el sistema.
-Los detalles históricos guardados en una cola también conservan su texto original.
+The selection affects menus, the table, audio options, About, the splash screen,
+the update manager and Convert's own log and installer messages. Messages from
+FFmpeg, yt-dlp, spotDL, Windows and native dialogs retain the language supplied
+by those tools or the system. Historical details saved in a queue also retain
+their original text.
 
-Las traducciones inglesas están en `svn/english.json` y los textos castellanos
-en las llamadas `i18n::text` del código. Ambos se incluyen en los recursos del
-ejecutable, sin necesitar archivos de idioma junto al programa. Se incluye
-también `svn/qtbase_es.qm`, procedente de Qt oficial 6.7.0, para los controles
-estándar de Qt en castellano; se distribuye con los avisos y licencias de Qt.
-Para incorporar mensajes nuevos hay que añadir la traducción al catálogo,
-conservando sus marcadores `%1`, `%2`, etc.
+English translations are in `svn/english.json`, and Spanish source strings are
+in the code's `i18n::text` calls. Both are embedded in the executable's resources;
+no language files are needed alongside the application. `svn/qtbase_es.qm`,
+from official Qt 6.7.0, is also included for standard Qt controls in Spanish
+and distributed with Qt's notices and licenses. When adding new messages,
+add their translations to the catalog and preserve placeholders such as
+`%1` and `%2`.
 
-## Actualizaciones de Convert y herramientas
+## Updating Convert and its tools
 
-**Ayuda → Actualizaciones** muestra la versión instalada, la disponible y el
-estado de Convert, FFmpeg/ffprobe/ffplay, yt-dlp, spotDL y Deno. Por defecto se
-consulta al arrancar, como máximo una vez al día, y aparece un aviso en la barra
-inferior cuando hay novedades. También se puede comprobar manualmente y
-desactivar la consulta automática. La descarga e instalación empiezan al pulsar
-**Actualizar** sobre el componente elegido; no se actualiza mientras la cola
-esté trabajando.
+**Help → Updates** shows installed and available versions and the status of
+Convert, FFmpeg/ffprobe/ffplay, yt-dlp, spotDL and Deno. By default, it checks
+at startup, at most once a day, and displays a notice in the bottom bar when
+updates are available. Checks can also be run manually, and automatic checks
+can be disabled. Downloading and installation start when you click **Update**
+for the chosen component; updates cannot run while the queue is working.
 
-Se consultan las Releases públicas de `valgaba/convert`, `GyanD/codexffmpeg`,
-`yt-dlp/yt-dlp`, `spotDL/spotify-downloader` y `denoland/deno`. Se seleccionan
-paquetes para Windows x64 y versiones estables; las preliminares de Convert se
-pueden habilitar aparte. FFmpeg, ffprobe y ffplay se actualizan juntos. Se exige
-el SHA-256 publicado por GitHub y se comprueba antes de instalar. Si no puede
-leerse una versión o falta una publicación compatible/verificable, el diálogo
-indica el problema y no sustituye ese componente.
+The manager checks public Releases from `valgaba/convert`, `GyanD/codexffmpeg`,
+`yt-dlp/yt-dlp`, `spotDL/spotify-downloader` and `denoland/deno`. It selects
+stable Windows x64 packages; Convert previews can be enabled separately.
+FFmpeg, ffprobe and ffplay are updated together. GitHub's published SHA-256
+is required and checked before installation. If an installed version cannot
+be read, or a compatible, verifiable release is unavailable, the dialog reports
+the problem and does not replace that component.
 
-Las herramientas nuevas se instalan en `tools/` y quedan seleccionadas en
-Preferencias. Si se había elegido una ruta externa, su ejecutable se conserva.
-Convert prepara el paquete antes de cerrarse, conserva la cola pendiente durante
-el reinicio y vuelve a abrirse al terminar. La actualización de Convert conserva
-las herramientas instaladas, las preferencias y los destinos de audio/vídeo.
-Hace falta permiso de escritura en la carpeta de instalación.
+New tools are installed in `tools/` and selected in Preferences. If an external
+path was previously selected, its executable is preserved. Convert prepares
+its package before closing, preserves the pending queue across the restart
+and opens again afterwards. Updating Convert preserves installed tools,
+preferences and audio/video output destinations. Write access to the
+installation folder is required.
 
-El instalador guarda los archivos sustituidos en `.update-backup/<identificador>`
-y, si falla la sustitución, intenta restaurarlos. El resultado se registra y, en
-el caso de Convert, se muestra al abrirse de nuevo. Los paquetes y diagnósticos
-quedan en la carpeta `updates` de la caché local de Convert; las copias anteriores
-se conservan para recuperación manual. La sustitución final no se puede cancelar;
-sí la descarga y la preparación del reinicio.
+The installer saves replaced files in `.update-backup/<identifier>` and attempts
+to restore them if replacement fails. Results are logged and, for Convert,
+shown when the application reopens. Packages and diagnostics remain in the
+`updates` folder in Convert's local cache; previous copies are retained for
+manual recovery. Final file replacement cannot be cancelled, but downloading
+and restart preparation can.
 
-### Preparar una versión detectable
+### Preparing a detectable release
 
-La versión común de qmake y CMake se lee de `app-version.txt`. Se utiliza este
-nombre para evitar conflictos con la cabecera estándar de C++ `<version>` en
-Windows. Para una nueva publicación:
+The shared qmake and CMake version is read from `app-version.txt`. This name
+avoids conflicting with the standard C++ `<version>` header on Windows.
+For a new release:
 
-1. Cambiar `app-version.txt` a un número mayor, con formato `mayor.menor.parche`.
-2. Compilar y desplegar con `./build.ps1 -Deploy`, y validar la aplicación.
-3. Preparar `out/bin/licenses/` con las licencias y avisos correspondientes a Qt,
-   sus dependencias y las herramientas incluidas. También puede indicarse otra
-   carpeta mediante `-LicenseDirectory`.
-4. Ejecutar `./package-release.ps1`. Genera una carpeta exclusiva en `out/releases`
-   con `convert-<versión>-windows-x64.zip` y `SHA256SUMS.txt`, sin datos personales,
-   cola, temporales ni copias de actualizaciones anteriores.
-5. Publicar ambos archivos como assets de la Release `v<versión>` del repositorio.
-   Una Release marcada como preliminar solo se ofrece si está habilitado ese canal.
+1. Change `app-version.txt` to a higher number in `major.minor.patch` format.
+2. Build and deploy with `./build.ps1 -Deploy`, then validate the application.
+3. Prepare `out/bin/licenses/` with licenses and notices for Qt, its dependencies
+   and the bundled tools. A different folder can be supplied through
+   `-LicenseDirectory`.
+4. Run `./package-release.ps1`. It creates a unique folder in `out/releases`
+   containing `convert-<version>-windows-x64.zip` and `SHA256SUMS.txt`, excluding
+   personal data, queue contents, temporary files and previous update backups.
+5. Publish both files as assets of the repository's `v<version>` Release.
+   A prerelease is only offered when that channel is enabled.
 
-El script de empaquetado no compila ni publica. No debe sustituirse una descarga
-existente manteniendo su versión para ofrecer una actualización: el comparador
-requiere una versión mayor. Las distribuciones anteriores a este gestor necesitan
-una primera actualización manual para incorporarlo. Este cambio no genera ni
-publica una Release por sí solo.
+The packaging script does not build or publish. Replacing an existing download
+without increasing its version does not offer an update: the comparator
+requires a higher version. Distributions predating this manager need an initial
+manual update to incorporate it. Adding the manager does not generate or
+publish a Release automatically.
 
-## Verificación pendiente por el usuario
+## Validation still required
 
-Siguiendo `../AGENTS.md`, el agente no ha compilado ni ejecutado pruebas.
-Esta versión requiere validación antes de distribuirse:
+The published Windows package has been built and deployed, and its archive
+contents have been verified with SHA-256. Functional and portability checks
+remain necessary:
 
-1. Compilar con `./build.ps1 -Deploy` y abrir `out/bin/convert.exe`.
-2. Configurar herramientas; convertir un audio y un vídeo con espacios y acentos
-   en el nombre. Revisar formato, reproducción y conservación del original.
-3. Repetir una conversión al mismo destino y comprobar que usa otro nombre.
-4. Probar un enlace YouTube propio y un enlace Spotify público; comprobar las
-   salidas y el registro, incluida una lista con algún elemento no disponible.
-5. Cancelar durante conversión y descarga; confirmar que cesa la actividad,
-   quedan pendientes los siguientes y funciona el reintento.
-6. Cerrar y abrir: por defecto la lista debe quedar vacía, conservando formato,
-   rutas y geometría. Activar Recordar la cola entre sesiones y comprobar que
-   solo entonces se restauran las entradas pendientes, canceladas y fallidas.
-7. Probar herramienta ausente, archivo inexistente y destino sin permisos;
-   deben aparecer como errores y permitir continuar con el resto de la cola.
-8. Arrastrar archivos desde dos carpetas diferentes y comprobar que cada uno
-   conserva su carpeta de origen al cambiar el formato desde su propia celda.
-   Después pulsar **Aplicar a selección**: las filas seleccionadas deben adoptar
-   tanto el formato superior como la carpeta **Salida URL**; si se recuerda la cola,
-   comprobar que se conserva también tras reiniciar.
-9. Pegar URL con Ctrl+V y mediante el menú contextual, con la lista vacía y con
-   entradas existentes; sus destinos deben ser la carpeta de descargas elegida.
-10. Elegir formatos diferentes en dos filas y comprobar que solo cambia la fila
-    editada. Spotify no debe permitir formatos de vídeo.
-11. Completar el primer trabajo de una cola de varios: debe desaparecer y seguir
-    el siguiente sin saltarse entradas. Los fallidos y cancelados deben permanecer.
-12. Descargar dos canciones o vídeos con el mismo nombre: las salidas deben llevar
-    nombres sin identificador y sufijos numéricos, conservando todos los archivos.
-13. Abrir **Ayuda → Actualizaciones**, comprobar versiones y avisos sin conexión.
-    Validar en una copia de la instalación la actualización de una herramienta,
-    la cancelación de una descarga y el reinicio de Convert con una cola pendiente.
-    Revisar la copia anterior y la recuperación ante un paquete incompleto o un
-    destino sin permisos antes de distribuir el gestor.
-14. Sin preferencia de idioma guardada, comprobar el arranque en inglés.
-    En Preferences elegir Castellano, guardar y volver a abrir: revisar menús,
-    tabla, audio, Acerca de, registro y actualizaciones. Volver a English y repetir.
-    Cancelar un cambio de idioma debe mantener la elección anterior; rutas y
-    formatos deben conservarse en ambos idiomas.
+1. Build with `./build.ps1 -Deploy` and open `out/bin/convert.exe`.
+2. Configure tools; convert audio and video files with spaces and accented
+   characters in their names. Check format, playback and original preservation.
+3. Repeat a conversion to the same destination and check that another name
+   is used.
+4. Try a YouTube link you own and a public Spotify link. Check outputs and
+   the log, including a playlist with an unavailable item.
+5. Cancel a conversion and a download. Confirm that activity stops, subsequent
+   jobs remain pending and retry works.
+6. Close and reopen: the list should be empty by default while format, paths
+   and window geometry are preserved. Enable Remember queue between sessions
+   and check that pending, cancelled and failed entries are restored only then.
+7. Try a missing tool, missing file and unwritable destination. Errors should
+   be reported while allowing the rest of the queue to continue.
+8. Drag files from two different folders and check that each retains its source
+   folder when its format is changed in its own cell. Then click **Apply to
+   selection**: selected rows should adopt both the top format and **URL output**
+   folder. With queue restoration enabled, check persistence after restarting.
+9. Paste URLs with Ctrl+V and the context menu, into both empty and populated
+   lists. Their destinations should be the selected download folder.
+10. Choose different formats in two rows and check that only the edited row
+    changes. Spotify must not offer video formats.
+11. Complete the first job in a queue: it should disappear and the next should
+    start without skipping entries. Failed and cancelled entries should remain.
+12. Download two songs or videos with the same name. Output names should have
+    no identifiers, using numeric suffixes to preserve all files.
+13. Open **Help → Updates** and check versions and offline messages. Use a copy
+    of the installation to validate a tool update, download cancellation and
+    a Convert restart with a pending queue. Check the backup and recovery from
+    an incomplete package or unwritable destination before relying on the manager.
+14. With no saved language preference, check startup in English. In Preferences,
+    select Castellano, save and reopen: review menus, the table, audio, About,
+    log and updates. Switch back to English and repeat. Cancelling a language
+    change should retain the previous choice; paths and formats should persist
+    in both languages.
 
-Se ha preparado el proyecto para Windows. No se ha validado en Linux; la
-cancelación de árboles de procesos está implementada específicamente para Windows.
+The project targets Windows. Linux has not been validated; process tree
+cancellation is implemented specifically for Windows.
 
-## Estructura y distribución
+## Structure and distribution
 
-`svn/` contiene fuentes y recursos; `lib/` documenta dependencias; `out/` contiene
-compilación y ejecutables. Esta organización sigue el patrón del proyecto Radit.
-No se han incluido binarios de terceros. Para distribuir, conservar las DLL y
-plugins generados por windeployqt y revisar las licencias de Qt, FFmpeg y cada
-herramienta que se incluya. No se ha creado ni publicado un paquete de distribución.
+`svn/` contains sources and resources; `lib/` documents dependencies; `out/`
+contains build output and executables. This organization follows the Radit
+project layout. Third-party executable binaries are not committed to the
+source repository; downloadable Windows packages include the tools, Qt DLLs,
+plugins and license notices. When distributing, retain the DLLs and plugins
+generated by windeployqt and review the licenses of Qt, FFmpeg and every
+bundled tool. Downloadable packages are published as GitHub Release assets.

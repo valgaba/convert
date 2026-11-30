@@ -46,6 +46,8 @@ private:
     QString m_output, m_staged;
     QStringList m_downloadFiles;
     QString m_spotifyMetadata, m_spotifyErrors;
+    QString m_spotifyLogRecord;
+    QString m_spotifyRecordError;
     QStringList m_spotifyCopyQueue;
     QSet<QString> m_spotifyQueued;
     QMap<QString, QString> m_publishedDownloads;
